@@ -239,3 +239,144 @@ mypy src
 ### Next Milestone
 
 M3 – Order Endpoints with Correct HTTP Methods and Status Codes.
+
+
+## Milestone 3 – Order Endpoints with Correct HTTP Methods and Status Codes
+
+### Objective
+
+Implement order creation, retrieval, listing and cancellation using an in-memory repository.
+
+### Features Implemented
+
+- In-memory order repository.
+- Automatic sequential order ID generation.
+- Internal order storage model.
+- Public response model.
+- Order status management using Enum.
+- Order creation with HTTP 201 and Location header.
+- Order retrieval with HTTP 200 and 404 handling.
+- Order listing with filtering and pagination.
+- X-Total-Count response header.
+- Order cancellation with HTTP 204.
+- Cancellation conflict handling with HTTP 409.
+- Query parameter validation.
+- Automated endpoint and repository tests.
+
+### API Endpoints
+
+| Method | Endpoint | Purpose | Success Code |
+|---|---|---|---|
+| GET | /health | Application health check | 200 |
+| POST | /v1/orders | Create an order | 201 |
+| GET | /v1/orders | List orders | 200 |
+| GET | /v1/orders/{order_id} | Retrieve an order | 200 |
+| DELETE | /v1/orders/{order_id} | Cancel an order | 204 |
+
+### Order Statuses
+
+- CREATED
+- IN_TRANSIT
+- OUT_FOR_DELIVERY
+- DELIVERED
+- CANCELLED
+
+### Order Storage
+
+Orders are stored in an in-memory Python dictionary. Data is lost when the application restarts. Order cancellation updates the status instead of permanently removing the record.
+
+Shipment booking and courier-driven status updates will be implemented in later milestones.
+
+### Run the Application
+
+```bash
+python -m uvicorn tracking_api.main:app --reload
+```
+
+### Create an Order
+
+```bash
+curl -i -X POST \
+  'http://localhost:8000/v1/orders' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "customer_name": "Asha",
+    "phone": "9876543210",
+    "address": {
+        "line1": "12 Anna Salai",
+        "city": "Chennai",
+        "pincode": "600002"
+    },
+    "items": [
+        {
+            "sku": "SKU-1",
+            "qty": 2,
+            "unit_price": "249.50"
+        }
+    ],
+    "payment_mode": "COD",
+    "cod_amount": "499.00"
+}'
+```
+
+Expected response: HTTP 201 Created.
+
+```json
+{
+    "order_id": "ORD-1001",
+    "status": "CREATED",
+    "total": "499.00"
+}
+```
+
+### Retrieve an Order
+
+```bash
+curl -i http://localhost:8000/v1/orders/ORD-1001
+```
+
+### Filter and Paginate Orders
+
+```bash
+curl -i 'http://localhost:8000/v1/orders?status=CREATED&limit=10&offset=0'
+```
+
+### Cancel an Order
+
+```bash
+curl -i -X DELETE http://localhost:8000/v1/orders/ORD-1001
+```
+
+### Run Tests
+
+```bash
+python -m pytest tests/test_orders.py -v
+python -m pytest -q --cov=src --cov-fail-under=90
+```
+
+### Code Quality
+
+```bash
+ruff check .
+black --check .
+mypy src
+```
+
+### Concepts Learned
+
+- Repository pattern
+- In-memory data storage
+- Request, internal and response models
+- Python Enum
+- HTTP POST, GET and DELETE methods
+- Path parameters and query parameters
+- Filtering and pagination
+- Response headers
+- HTTPException
+- HTTP status codes
+- Pytest fixtures and monkeypatch
+- Idempotent cancellation
+
+### Next Milestone
+
+M4 – Settings, Dependency Injection and API Key Security.

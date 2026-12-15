@@ -1,5 +1,6 @@
 from decimal import Decimal
 from typing import Literal
+from enum import Enum
 from pydantic import BaseModel, Field, model_validator
 
 class Address(BaseModel):
@@ -45,3 +46,32 @@ class OrderCreate(BaseModel):
 
 
         return self  
+
+
+class OrderStatus(str, Enum):                   #Possible statuses of an order
+
+    CREATED = "CREATED"
+    IN_TRANSIT = "IN_TRANSIT"
+    OUT_FOR_DELIVERY = "OUT_FOR_DELIVERY"
+    DELIVERED = "DELIVERED"
+    CANCELLED = "CANCELLED"
+
+ 
+class Order(BaseModel):                    #Internal model used for storing orders
+
+    order_id: str
+    customer_name: str
+    phone: str
+    address: Address
+    items: list[OrderItem]
+    payment_mode: Literal["PREPAID", "COD"]
+    cod_amount: Decimal | None = None
+    total: Decimal
+    status: OrderStatus = OrderStatus.CREATED
+
+
+class OrderResponse(BaseModel):                #public response model returned by the API
+
+    order_id: str
+    status: OrderStatus
+    total: Decimal
