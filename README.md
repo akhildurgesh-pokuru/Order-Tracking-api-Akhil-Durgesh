@@ -132,3 +132,110 @@ mypy src
 ## Next Milestone
 
 M2 – Pydantic Models and Validation.
+
+## Milestone 2 – Pydantic Models and Validation
+
+### Objective
+
+Implement request models and data validation for the Unified Order Tracking API using Pydantic.
+
+### Features Implemented
+
+- Address model with address and pincode validation.
+- OrderItem model with product quantity and price validation.
+- OrderCreate model with nested address and order items.
+- Indian mobile number validation using regular expressions.
+- Payment mode validation using Literal.
+- Accurate monetary calculations using Decimal.
+- Automatic order total calculation.
+- Model-level validation for COD and PREPAID payment modes.
+- POST endpoint for validating order requests.
+- Automated tests for model validation and HTTP responses.
+
+### Validation Rules
+
+| Field | Validation |
+|---|---|
+| Customer name | 2–60 characters |
+| Phone | 10 digits, starting with 6–9 |
+| Address | 3–120 characters |
+| City | Minimum 2 characters |
+| Pincode | 6 digits, nonzero first digit |
+| Quantity | 1–20 |
+| Unit price | Greater than zero, maximum 2 decimal places |
+| Items | Minimum one item |
+| Payment mode | COD or PREPAID |
+| COD amount | Required for COD and must equal order total |
+| PREPAID | COD amount field must be absent |
+
+### API Endpoint
+
+POST /v1/orders
+
+The endpoint currently validates order information and calculates the order total. Persistent order storage and order ID generation will be implemented in M3.
+
+Successful validation returns HTTP 200. Invalid requests return HTTP 422.
+
+### Sample Request
+
+```json
+{
+    "customer_name": "Asha",
+    "phone": "9876543210",
+    "address": {
+        "line1": "12 Anna Salai",
+        "city": "Chennai",
+        "pincode": "600002"
+    },
+    "items": [
+        {
+            "sku": "SKU-1",
+            "qty": 2,
+            "unit_price": "249.50"
+        }
+    ],
+    "payment_mode": "COD",
+    "cod_amount": "499.00"
+}
+```
+
+### Run the Application
+
+```bash
+python -m uvicorn tracking_api.main:app --reload
+```
+
+Swagger documentation: http://localhost:8000/docs
+
+### Run Tests
+
+```bash
+python -m pytest tests/test_models.py -v
+python -m pytest -q --cov=src --cov-fail-under=90
+```
+
+### Code Quality
+
+```bash
+ruff check .
+black --check .
+mypy src
+```
+
+### Concepts Learned
+
+- Pydantic BaseModel and Field
+- Nested models
+- Regular expressions
+- Literal and Decimal data types
+- Optional fields
+- Model-level validation
+- Python properties
+- JSON request body parsing
+- Model serialization and deserialization
+- Pytest parameterization
+- HTTP 422 validation errors
+
+### Next Milestone
+
+M3 – Order Endpoints with Correct HTTP Methods and Status Codes.
