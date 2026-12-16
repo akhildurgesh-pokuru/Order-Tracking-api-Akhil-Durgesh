@@ -17,14 +17,17 @@ from tracking_api.models import (
     OrderStatus,
 )
 from tracking_api.repository import OrderRepository
+from tracking_api.errors import register_exception_handlers
 
 
 app = FastAPI(
     title="FastAPI Application",
     description="To learn creating RESTful APIs",
     version=__version__,
+    debug=False,
 )
 
+register_exception_handlers(app)
 
 # Create one repository for the application
 app.state.repository = OrderRepository()
@@ -113,15 +116,7 @@ async def get_order(
 ) -> Order:
     """Retrieve an order using its ID."""
 
-    order = repository.get(order_id)
-
-    if order is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Order {order_id} not found",
-        )
-
-    return order
+    return repository.get(order_id)
 
 
 # DELETE - Cancel an order
@@ -137,20 +132,7 @@ async def cancel_order(
 ) -> Response:
     """Cancel an existing order."""
 
-    try:
-        order = repository.cancel(order_id)
-
-    except ValueError as error:
-        raise HTTPException(
-            status_code=409,
-            detail=str(error),
-        ) from error
-
-    if order is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Order {order_id} not found",
-        )
+    repository.cancel(order_id)
 
     return Response(status_code=204)
 
@@ -158,3 +140,5 @@ async def cancel_order(
 # Register all router endpoints with FastAPI
 
 app.include_router(router)
+
+

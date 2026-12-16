@@ -505,3 +505,108 @@ API keys must be kept confidential and transmitted over HTTPS in production. The
 ### Next Milestone
 
 M5 – One Error Format for Every Failure.
+
+
+
+## Milestone 5 – One Error Format for Every Failure
+
+### Objective
+
+Implement centralized exception handling and a consistent JSON error contract for the Unified Order Tracking API.
+
+### Features Implemented
+
+- Custom domain exception hierarchy.
+- OrderNotFound exception.
+- InvalidOrderState exception.
+- Centralized FastAPI exception handlers.
+- Consistent JSON error responses.
+- Pydantic request validation error formatting.
+- HTTP authentication error formatting.
+- Unique request ID generation for error responses.
+- X-Request-ID response header for errors.
+- Safe handling of unexpected backend exceptions.
+- Server-side exception logging.
+- Automated error contract tests.
+
+### Standard Error Response
+
+```json
+{
+    "error": {
+        "code": "ORDER_NOT_FOUND",
+        "message": "Order ORD-9999 not found",
+        "request_id": "req-example"
+    }
+}
+```
+
+### Validation Error Response
+
+```json
+{
+    "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Request validation failed",
+        "details": [
+            {
+                "field": "phone",
+                "issue": "String should match pattern"
+            }
+        ],
+        "request_id": "req-example"
+    }
+}
+```
+
+### Error Codes
+
+| HTTP Status | Error Code |
+|---|---|
+| 401 | UNAUTHORIZED |
+| 404 | ORDER_NOT_FOUND |
+| 404 | NOT_FOUND |
+| 405 | METHOD_NOT_ALLOWED |
+| 409 | INVALID_ORDER_STATE |
+| 422 | VALIDATION_ERROR |
+| 500 | INTERNAL |
+
+### Test Missing Order
+
+```bash
+curl -i \
+  -H 'X-API-Key: key-123' \
+  http://localhost:8000/v1/orders/ORD-9999
+```
+
+Expected response: HTTP 404 with ORDER_NOT_FOUND.
+
+### Security
+
+Unexpected exceptions return a generic internal server error message. Technical stack traces are logged on the server rather than exposed to API clients.
+
+### Run Tests
+
+```bash
+python -m pytest tests/test_errors.py -v
+python -m pytest -q --cov=src --cov-fail-under=90
+```
+
+### Concepts Learned
+
+- Exception handling
+- Custom exceptions
+- Domain exceptions
+- Python inheritance
+- Centralized exception handlers
+- JSONResponse
+- UUID generation
+- Request state
+- Application logging
+- Error contracts
+- Pytest monkeypatch
+- Pytest caplog
+
+### Next Milestone
+
+M6 – Async Fan-out to Couriers with Timeouts and Partial Results.

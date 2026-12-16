@@ -1,5 +1,7 @@
 from tracking_api.models import OrderStatus, Order, OrderResponse, OrderCreate
 
+from tracking_api.errors import OrderNotFound, InvalidOrderState
+
 class OrderRepository:
 
     def __init__(self) -> None:
@@ -27,8 +29,15 @@ class OrderRepository:
         self._orders[order_id] = order
         return order
 
-    def get(self, order_id : str) -> Order | None:
-        return self._orders[order_id]
+    def get(self, order_id: str) -> Order:
+
+        order = self._orders.get(order_id)
+
+        if order is None:
+            raise OrderNotFound(order_id)
+
+        return order
+
 
 
     def list_orders(
@@ -60,7 +69,7 @@ class OrderRepository:
             return order
 
         if order.status != OrderStatus.CREATED:
-            raise ValueError(
+            raise InvalidOrderState(
                 "Order cannot be cancelled after shipping"
             )
 
