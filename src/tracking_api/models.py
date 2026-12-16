@@ -2,6 +2,7 @@ from decimal import Decimal
 from typing import Literal
 from enum import Enum
 from pydantic import BaseModel, Field, model_validator
+from datetime import datetime
 
 class Address(BaseModel):
     line1 : str = Field(min_length=3, max_length=150)
@@ -75,3 +76,29 @@ class OrderResponse(BaseModel):                #public response model returned b
     order_id: str
     status: OrderStatus
     total: Decimal
+
+
+
+class CourierTrackingResult(BaseModel):
+    """Successful tracking result from a courier."""
+
+    courier: str
+    status: OrderStatus
+    last_update: datetime
+
+
+class CourierTrackingError(BaseModel):
+    """Failed tracking result from a courier."""
+
+    courier: str
+    reason: str
+
+
+class TrackingResponse(BaseModel):
+    """Combined tracking information for an order."""
+
+    order_id: str
+    results: list[CourierTrackingResult]
+    errors: list[CourierTrackingError]
+    partial: bool
+
