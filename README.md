@@ -610,3 +610,127 @@ python -m pytest -q --cov=src --cov-fail-under=90
 ### Next Milestone
 
 M6 – Async Fan-out to Couriers with Timeouts and Partial Results.
+
+
+## Milestone 6 – Async Fan-out to Couriers with Timeouts and Partial Results
+
+### Objective
+
+Implement asynchronous tracking across multiple courier services using HTTPX, concurrency control, timeouts and partial-result handling.
+
+### Features Implemented
+
+- Shared HTTPX AsyncClient.
+- FastAPI application lifespan.
+- Asynchronous CourierGateway.
+- Concurrent tracking using asyncio.gather.
+- Per-courier timeout enforcement.
+- Concurrency control using asyncio.Semaphore.
+- Partial tracking responses.
+- X-Partial-Result response header.
+- Courier HTTP and connection error handling.
+- Validation of external courier responses.
+- Dependency injection for the courier gateway.
+- Automated tests using respx and pytest-asyncio.
+
+### Courier Partners
+
+- SwiftKart
+- BluePost
+- DashLine
+
+### Tracking Endpoint
+
+GET /v1/orders/{order_id}/tracking
+
+A valid X-API-Key header is required.
+
+### Environment Variables
+
+| Variable | Default |
+|---|---|
+| COURIER_BASE_URL | http://127.0.0.1:8001 |
+| COURIER_TIMEOUT_SECONDS | 2.0 |
+| COURIER_MAX_CONCURRENCY | 10 |
+
+### Run Main Application
+
+```bash
+python -m uvicorn tracking_api.main:app --reload --port 8000
+```
+
+### Run Temporary Courier Server
+
+```bash
+python -m uvicorn examples.mock_courier_server:app --port 8001
+```
+
+The temporary server provides simulated tracking information for M6 development.
+
+### Track an Order
+
+Create an order first, then use its generated order ID.
+
+```bash
+curl -i \
+  -H 'X-API-Key: key-123' \
+  http://localhost:8000/v1/orders/ORD-1001/tracking
+```
+
+### Simulate Courier Timeout
+
+```bash
+BLUEPOST_DELAY=3.0 python -m uvicorn examples.mock_courier_server:app --port 8001
+```
+
+The main application returns successful courier results and timeout information with partial=true.
+
+### Simulate Courier HTTP Failure
+
+```bash
+BLUEPOST_FAIL=1 python -m uvicorn examples.mock_courier_server:app --port 8001
+```
+
+### Performance Benchmark
+
+Run the courier server normally and execute:
+
+```bash
+python examples/benchmark_tracking.py
+```
+
+| Execution Mode | Expected Baseline | Actual Measured Time |
+|---|---:|---|
+| Sequential | Approximately 1.8 seconds | To be recorded |
+| Concurrent | Approximately 0.7 seconds | To be recorded |
+
+Expected baseline speedup: approximately 2.57x.
+
+Replace the actual measured time column with results obtained on the development machine.
+
+### Testing
+
+```bash
+python -m pytest tests/test_tracking.py -v
+python -m pytest -q --cov=src --cov-fail-under=90
+```
+
+### Concepts Learned
+
+- Asynchronous programming
+- Coroutines
+- Async and await
+- asyncio.gather
+- HTTPX AsyncClient
+- FastAPI lifespan
+- Async context managers
+- Timeout handling
+- Semaphore-based concurrency control
+- Graceful degradation
+- Partial results
+- External API mocking
+- Performance benchmarking
+
+### Next Milestone
+
+M7 – Fake Courier Server and the Blocking Trap.
