@@ -380,3 +380,128 @@ mypy src
 ### Next Milestone
 
 M4 – Settings, Dependency Injection and API Key Security.
+
+
+## Milestone 4 – Settings, Dependency Injection and API Key Security
+
+### Objective
+
+Implement centralized application configuration, dependency injection and API key authentication for the Unified Order Tracking API.
+
+### Features Implemented
+
+- Environment-based application configuration.
+- Pydantic Settings for loading and validating configuration.
+- Cached application settings using lru_cache.
+- Secure handling of webhook secret values using SecretStr.
+- Application-level repository storage.
+- Dependency injection using FastAPI Depends.
+- APIRouter for grouping protected endpoints.
+- API key authentication using the X-API-Key request header.
+- HTTP 401 responses for missing and invalid API keys.
+- Swagger UI API key authentication.
+- Dependency overrides for isolated testing.
+
+### Environment Variables
+
+| Variable | Description |
+|---|---|
+| API_KEYS | JSON list of valid API keys |
+| COURIER_TIMEOUT_SECONDS | Configured courier request timeout |
+| WEBHOOK_SECRET | Secret used for webhook verification |
+
+Create the local environment configuration:
+
+```bash
+cp .env.example .env
+```
+
+Update the environment file with appropriate local development values. Never commit the actual .env file.
+
+### Installation
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+### Run the Application
+
+```bash
+python -m uvicorn tracking_api.main:app --reload
+```
+
+### Public Endpoints
+
+- GET /health
+- GET /docs
+- GET /openapi.json
+
+### Protected Endpoints
+
+| Method | Endpoint |
+|---|---|
+| POST | /v1/orders |
+| GET | /v1/orders |
+| GET | /v1/orders/{order_id} |
+| DELETE | /v1/orders/{order_id} |
+
+All protected endpoints require a valid X-API-Key header.
+
+### Authentication Examples
+
+Request without an API key:
+
+```bash
+curl -i http://localhost:8000/v1/orders
+```
+
+Expected response: HTTP 401 Unauthorized.
+
+Request with a valid local development API key:
+
+```bash
+curl -i \
+  -H 'X-API-Key: key-123' \
+  http://localhost:8000/v1/orders
+```
+
+Expected response: HTTP 200 OK, provided key-123 is configured locally.
+
+### Testing
+
+```bash
+python -m pytest tests/test_security.py -v
+python -m pytest -q --cov=src --cov-fail-under=90
+```
+
+### Code Quality
+
+```bash
+ruff check .
+black --check .
+mypy src
+```
+
+### Concepts Learned
+
+- Environment variables
+- Pydantic BaseSettings
+- SettingsConfigDict
+- SecretStr
+- Configuration caching
+- Dependency injection
+- Depends
+- APIKeyHeader
+- APIRouter
+- Application state
+- API key authentication
+- Dependency overrides
+- Pytest environment fixtures
+
+### Security Considerations
+
+API keys must be kept confidential and transmitted over HTTPS in production. The example keys are intended only for local development. API key authentication does not provide individual customer-level authorization.
+
+### Next Milestone
+
+M5 – One Error Format for Every Failure.
