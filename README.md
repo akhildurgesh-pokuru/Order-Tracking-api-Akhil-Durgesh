@@ -857,3 +857,129 @@ python -m pytest -q --cov=src --cov-fail-under=90
 ### Next Milestone
 
 M8 – Signed Webhooks and Background Processing.
+
+
+## Milestone 8 – Signed Webhooks and Background Processing
+
+### Objective
+
+Implement secure incoming courier webhooks using HMAC-SHA256 signature verification, background processing and idempotent event handling.
+
+### Features Implemented
+
+- Shipment registration and AWB-to-order mapping.
+- Pydantic WebhookEvent model.
+- Signed courier webhook endpoint.
+- HMAC-SHA256 signature generation and verification.
+- Raw request body verification.
+- Constant-time signature comparison using hmac.compare_digest.
+- API key protection.
+- FastAPI BackgroundTasks.
+- HTTP 202 acknowledgement.
+- Duplicate event detection.
+- Automatic order status updates.
+- Outdated event protection.
+- Standardized error responses.
+- Webhook testing script.
+- Automated webhook tests.
+
+### New Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /v1/orders/{order_id}/shipments | Register a local simulated shipment |
+| POST | /v1/webhooks/courier | Receive signed courier events |
+
+### Webhook Configuration
+
+Configure WEBHOOK_SECRET in the local .env file.
+
+The webhook sender and receiving application must use the same secret. Never commit the actual secret to GitHub.
+
+### Webhook Signature
+
+X-Signature contains sha256= followed by the hexadecimal HMAC-SHA256 digest of the exact HTTP request body.
+
+### Sample Webhook Event
+
+```json
+{
+    "event_id": "evt-501",
+    "awb": "FS123456789",
+    "status": "DELIVERED",
+    "occurred_at": "2026-11-23T14:20:00Z"
+}
+```
+
+### Testing
+
+Create an order and register a shipment using its AWB before sending webhook events.
+
+Send a valid webhook:
+
+```bash
+python examples/send_webhook.py
+```
+
+Generate a signature for Swagger:
+
+```bash
+python examples/send_webhook.py --sign-only
+```
+
+Send an invalid signature:
+
+```bash
+python examples/send_webhook.py --invalid-signature
+```
+
+Send a request without a signature:
+
+```bash
+python examples/send_webhook.py --missing-signature
+```
+
+Test an invalid status:
+
+```bash
+python examples/send_webhook.py --status UNKNOWN_STATUS
+```
+
+### Response Codes
+
+| HTTP status | Description |
+|---|---|
+| 202 | Webhook accepted or duplicate acknowledged |
+| 401 | Authentication or signature verification failed |
+| 404 | Shipment not found |
+| 422 | Invalid webhook event |
+
+### Automated Tests
+
+```bash
+python -m pytest tests/test_webhooks.py -v
+python -m pytest -q --cov=src --cov-fail-under=90
+```
+
+### Current Limitations
+
+Shipment registration is simulated locally. The in-memory repository and event registry are cleared when the application restarts. BackgroundTasks is not a durable message queue. A production implementation requires persistent shipment storage, durable event processing, replay protection, comprehensive shipment status-transition rules and HTTPS.
+
+### Concepts Learned
+
+- Webhooks
+- Polling versus event-driven communication
+- HMAC-SHA256
+- Shared secrets
+- Raw request bodies
+- Signature verification
+- Idempotency
+- Duplicate event detection
+- Background tasks
+- HTTP 202 Accepted
+- Shipment tracking identifiers
+- Event-driven order updates
+
+### Next Milestone
+
+M9 – Comprehensive API Testing.
