@@ -734,3 +734,126 @@ python -m pytest -q --cov=src --cov-fail-under=90
 ### Next Milestone
 
 M7 – Fake Courier Server and the Blocking Trap.
+
+
+
+## Milestone 7 – Fake Courier Server and the Blocking Trap
+
+### Objective
+
+Demonstrate the impact of blocking synchronous HTTP operations inside asynchronous FastAPI endpoints and compare them with thread-based and native asynchronous execution.
+
+### Features Implemented
+
+- Configurable fake courier server.
+- Independent response delays for SwiftKart, BluePost and DashLine.
+- Configurable courier failure rates.
+- Fake server configuration endpoint.
+- Synchronous courier tracking using requests.
+- Thread-based courier tracking using asyncio.to_thread.
+- Native asynchronous tracking using HTTPX.
+- Protected demonstration endpoints.
+- Concurrent load testing.
+- Health endpoint p95 latency measurement.
+- Automated tests for courier success and failure scenarios.
+
+### Run the Main Application
+
+```bash
+python -m uvicorn tracking_api.main:app --port 8000 --workers 1
+```
+
+### Run the Fake Courier Server
+
+```bash
+python -m uvicorn fake_couriers.app:app --port 8001
+```
+
+### Fake Courier Environment Variables
+
+| Variable | Default |
+|---|---:|
+| SWIFTKART_DELAY | 0.6 |
+| BLUEPOST_DELAY | 0.7 |
+| DASHLINE_DELAY | 0.5 |
+| SWIFTKART_FAILURE_RATE | 0.0 |
+| BLUEPOST_FAILURE_RATE | 0.0 |
+| DASHLINE_FAILURE_RATE | 0.0 |
+
+Failure rates range from 0.0 to 1.0.
+
+### Experimental Endpoints
+
+All experimental endpoints require a valid X-API-Key header and an existing order.
+
+| Endpoint | Execution Mode |
+|---|---|
+| GET /v1/demo/blocking/{order_id} | Blocking synchronous requests |
+| GET /v1/demo/threaded/{order_id} | asyncio.to_thread |
+| GET /v1/demo/async/{order_id} | Native HTTPX AsyncClient |
+
+The original combined tracking endpoint remains available.
+
+The blocking endpoint is intended only for educational benchmarking.
+
+### Run the Performance Benchmark
+
+Ensure all courier failure rates are zero and the normal response delays are configured.
+
+```bash
+python examples/benchmark_blocking.py
+```
+
+The script creates a test order automatically, sends 20 concurrent tracking requests and measures health endpoint responsiveness.
+
+### Performance Results
+
+| Execution Mode | Actual Health p95 |
+|---|---|
+| Blocking synchronous requests | To be measured |
+| asyncio.to_thread | To be measured |
+| Native HTTPX AsyncClient | To be measured |
+
+Replace these values with the measurements obtained from the benchmark.
+
+### Key Observations
+
+Synchronous requests inside an async endpoint block the event loop and delay unrelated requests. Moving blocking operations to worker threads improves responsiveness. Native asynchronous HTTP clients allow efficient concurrent network operations without a dedicated worker thread for each waiting operation.
+
+### Simulate Courier Failures
+
+```bash
+BLUEPOST_FAILURE_RATE=1.0 python -m uvicorn fake_couriers.app:app --port 8001
+```
+
+### Simulate Courier Timeout
+
+```bash
+BLUEPOST_DELAY=3.0 python -m uvicorn fake_couriers.app:app --port 8001
+```
+
+### Run Tests
+
+```bash
+python -m pytest tests/test_blocking.py -v
+python -m pytest -q --cov=src --cov-fail-under=90
+```
+
+### Concepts Learned
+
+- Event loop
+- Blocking I/O
+- Non-blocking I/O
+- Worker threads
+- Thread pools
+- asyncio.to_thread
+- asyncio.create_task
+- Native asynchronous networking
+- Concurrent load testing
+- Percentile latency
+- p95 response time
+- Configurable service simulation
+
+### Next Milestone
+
+M8 – Signed Webhooks and Background Processing.

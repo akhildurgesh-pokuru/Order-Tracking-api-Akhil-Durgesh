@@ -4,6 +4,7 @@
 import asyncio
 import logging
 from urllib.parse import quote
+import requests
 
 import httpx
 from pydantic import ValidationError
@@ -13,6 +14,8 @@ from tracking_api.models import (
     CourierTrackingResult,
     TrackingResponse,
 )
+
+from tracking_api.errors import DomainError
 
 
 logger = logging.getLogger(__name__)
@@ -194,3 +197,86 @@ class CourierGateway:
             errors=errors,
             partial=bool(errors),
         )
+
+
+
+# Custom exception for demonstration courier failures
+
+class CourierDemoError(DomainError):
+    """Raised when an experimental courier request fails."""
+
+    status_code = 502
+    code = "COURIER_UNAVAILABLE"
+
+
+# Synchronous HTTP request using requests library
+
+def track_courier_sync(
+    courier: str,
+    order_id: str,
+    base_url: str,
+    timeout_seconds: float = 2.0,
+) -> CourierTrackingResult:
+    """Retrieve courier tracking using blocking HTTP calls."""
+
+    safe_order_id = quote(order_id, safe="")
+
+    url = (
+        f"{base_url.rstrip('/')}/"
+        f"{courier}/tracking/{safe_order_id}"
+    )
+
+    try:
+
+        response = requests.get(
+            url,
+            timeout=timeout_seconds,
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+
+        return CourierTrackingResult.model_validate(
+            data
+        )
+
+    except requests.Timeout as error:
+
+        raise CourierDemoError(
+            f"{courier} timed out"
+        ) from error
+
+    except requests.RequestException as error:
+
+        raise CourierDemoError(
+            f"{courier} is unavailable"
+        ) from error
+
+    except (ValidationError, ValueError) as error:
+
+        raise CourierDemoError(
+            f"{courier} returned invalid data"
+        ) from error
+
+
+# Execute the blocking HTTP function in a worker thread
+
+async def track_courier_threaded(
+    courier: str,
+    order_id: str,
+    base_url: str,
+    timeout_seconds: float = 2.0,
+) -> CourierTrackingResult:
+    """Run synchronous courier tracking in a worker thread."""
+
+    result = await asyncio.to_thread(
+        track_courier_sync,
+        courier,
+        order_id,
+        base_url,
+        timeout_seconds,
+    )
+
+    return result
+

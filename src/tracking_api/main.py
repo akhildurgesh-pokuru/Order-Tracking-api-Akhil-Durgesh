@@ -13,8 +13,13 @@ from fastapi import (
 )
 
 from tracking_api import __version__
-from tracking_api.config import get_settings
-from tracking_api.couriers import CourierGateway
+from tracking_api.config import Settings, get_settings
+from tracking_api.couriers import (
+    CourierDemoError,
+    CourierGateway,
+    track_courier_sync,
+    track_courier_threaded,
+)
 from tracking_api.deps import (
     get_courier_gateway,
     get_repository,
@@ -22,6 +27,7 @@ from tracking_api.deps import (
 )
 from tracking_api.errors import register_exception_handlers
 from tracking_api.models import (
+    CourierTrackingResult,
     Order,
     OrderCreate,
     OrderResponse,
@@ -193,21 +199,107 @@ async def track_order(
     repository: OrderRepository = Depends(get_repository),
     gateway: CourierGateway = Depends(get_courier_gateway),
 ) -> TrackingResponse:
-    """Retrieve tracking information from all courier services."""
+    """Retrieve tracking information from all couriers."""
 
     # Check whether the order exists
+
     repository.get(order_id)
 
-    # Fetch tracking information from all couriers concurrently
+    # Fetch tracking information concurrently
+
     tracking = await gateway.track_all(order_id)
 
-    # Set response header based on partial results
+    # Set response header
+
     response.headers["X-Partial-Result"] = (
         "true" if tracking.partial else "false"
     )
 
-    # Return combined courier tracking information
     return tracking
+
+
+# GET - Demonstrate synchronous blocking requests
+
+@router.get(
+    "/demo/blocking/{order_id}",
+    response_model=CourierTrackingResult,
+    status_code=200,
+)
+async def blocking_tracking(
+    order_id: str,
+    repository: OrderRepository = Depends(get_repository),
+    settings: Settings = Depends(get_settings),
+) -> CourierTrackingResult:
+    """Demonstrate blocking HTTP inside an async endpoint."""
+
+    repository.get(order_id)
+
+    # Intentionally block the event loop for demonstration
+
+    return track_courier_sync(
+        courier="swiftkart",
+        order_id=order_id,
+        base_url=settings.courier_base_url,
+        timeout_seconds=settings.courier_timeout_seconds,
+    )
+
+
+# GET - Demonstrate thread-based courier requests
+
+@router.get(
+    "/demo/threaded/{order_id}",
+    response_model=CourierTrackingResult,
+    status_code=200,
+)
+async def threaded_tracking(
+    order_id: str,
+    repository: OrderRepository = Depends(get_repository),
+    settings: Settings = Depends(get_settings),
+) -> CourierTrackingResult:
+    """Demonstrate synchronous HTTP in a worker thread."""
+
+    repository.get(order_id)
+
+    # Move blocking operation to a separate worker thread
+
+    return await track_courier_threaded(
+        courier="swiftkart",
+        order_id=order_id,
+        base_url=settings.courier_base_url,
+        timeout_seconds=settings.courier_timeout_seconds,
+    )
+
+
+# GET - Demonstrate native asynchronous courier requests
+
+@router.get(
+    "/demo/async/{order_id}",
+    response_model=CourierTrackingResult,
+    status_code=200,
+)
+async def async_tracking(
+    order_id: str,
+    repository: OrderRepository = Depends(get_repository),
+    gateway: CourierGateway = Depends(get_courier_gateway),
+) -> CourierTrackingResult:
+    """Demonstrate native asynchronous HTTPX requests."""
+
+    repository.get(order_id)
+
+    # Use shared asynchronous HTTP client
+
+    try:
+
+        return await gateway.track_courier(
+            courier="swiftkart",
+            order_id=order_id,
+        )
+
+    except (TimeoutError, httpx.HTTPError, ValueError) as error:
+
+        raise CourierDemoError(
+            "swiftkart tracking failed"
+        ) from error
 
 
 # Register all router endpoints with FastAPI
