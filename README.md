@@ -982,4 +982,37 @@ Shipment registration is simulated locally. The in-memory repository and event r
 
 ### Next Milestone
 
-M9 – Comprehensive API Testing.
+M9 – Comprehensive API Testing. (Optional) - not mentioned in maker plane
+
+## Milestone 10 – Request IDs, Logging and Docker
+
+### Changes Implemented
+
+- Added request context middleware.
+- Implemented unique request ID generation.
+- Added request ID propagation using contextvars.
+- Added centralized application logging.
+- Added processing-time response headers.
+- Integrated request IDs with existing error responses.
+- Added application readiness endpoint.
+- Created Dockerfile with non-root execution.
+- Added Docker health checks.
+- Added Docker Compose support for the main API and fake courier services.
+- Updated project documentation.
+
+### Verification Checklist
+
+- [ ] Application starts successfully.
+- [ ] Request IDs appear in response headers.
+- [ ] Custom request IDs are preserved.
+- [ ] Processing-time headers are returned.
+- [ ] Request IDs match error response bodies and logs.
+- [ ] Health and readiness endpoints respond correctly.
+- [ ] Docker image builds successfully.
+- [ ] Containers run as non-root users.
+- [ ] Both services communicate through Docker networking.
+- [ ] Existing order tracking and webhook operations work.
+
+### Scope Note
+
+M9 automated testing and coverage verification were excluded from the current implementation plan.

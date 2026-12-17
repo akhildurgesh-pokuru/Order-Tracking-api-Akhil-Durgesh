@@ -1,0 +1,76 @@
+
+services:
+
+  # Main FastAPI application
+
+  api:
+
+    build:
+      context: .
+
+    image: order-tracking-api:1.0.0
+
+    container_name: order-tracking-api
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    env_file:
+      - .env
+
+    environment:
+      COURIER_BASE_URL: http://fake-couriers:8001
+
+    depends_on:
+      fake-couriers:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+  # Fake courier server
+
+  fake-couriers:
+
+    build:
+      context: .
+
+    image: order-tracking-api:1.0.0
+
+    container_name: fake-couriers
+
+    command:
+      - python
+      - -m
+      - uvicorn
+      - fake_couriers.app:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8001"
+
+    ports:
+      - "127.0.0.1:8001:8001"
+
+    environment:
+      SWIFTKART_DELAY: "0.6"
+      BLUEPOST_DELAY: "0.7"
+      DASHLINE_DELAY: "0.5"
+
+      SWIFTKART_FAILURE_RATE: "0"
+      BLUEPOST_FAILURE_RATE: "0"
+      DASHLINE_FAILURE_RATE: "0"
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"
+
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+    restart: unless-stopped

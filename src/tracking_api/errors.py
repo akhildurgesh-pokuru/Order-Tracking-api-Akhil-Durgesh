@@ -6,6 +6,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from tracking_api.middleware import (
+    generate_request_id,
+    get_request_id,
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +47,7 @@ class InvalidOrderState(DomainError):
 ###
 
 #return or generate the identifies for the request
-def get_request_id(request: Request) -> str:
+def get_request_idd(request: Request) -> str:
 
     request_id = getattr(
         request.state,
@@ -56,34 +61,60 @@ def get_request_id(request: Request) -> str:
 
     return str(request_id)
 
+
+# Create a standardized error response
+
 def error_response(
-        request : Request,
-        status_code : int,
-        code : str,
-        message : str,
-        details : list[dict[str, str]] | None = None,
-        headers : dict[str, str] | None = None,
+    request: Request,
+    status_code: int,
+    code: str,
+    message: str,
+    details: list[dict[str, str]] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
+    """Return an error using the current request ID."""
 
-    request_id = get_request_id(request)
+    request_id = getattr(
+        request.state,
+        "request_id",
+        get_request_id(),
+    )
 
-    error : dict[str, object] = {
-        "code" : code,
-        "message" : message,
+    if request_id == "-":
+
+        request_id = generate_request_id()
+
+    error = {
+        "code": code,
+        "message": message,
         "request_id": request_id,
     }
 
-    if details is not None:
-        error[details] = details
+    content: dict[str, object] = {
+        "error": error
+    }
 
-    response_headers = dict(headers or {})
-    response_headers["X-Request-ID"] = request_id
+    if details is not None:
+
+        content["error"] = {
+            **error,
+            "details": details,
+        }
+
+    response_headers = dict(
+        headers or {}
+    )
+
+    response_headers["X-Request-ID"] = (
+        request_id
+    )
 
     return JSONResponse(
         status_code=status_code,
-        content={"error": error},
+        content=content,
         headers=response_headers,
     )
+
 
 
 ###

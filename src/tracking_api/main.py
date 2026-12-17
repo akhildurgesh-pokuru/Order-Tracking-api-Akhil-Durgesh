@@ -1,4 +1,4 @@
-
+# this is the main file where it contains all the endpoints
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -8,7 +8,9 @@ from fastapi import (
     APIRouter,
     Depends,
     FastAPI,
+    HTTPException,
     Query,
+    Request,
     Response,
 )
 
@@ -26,28 +28,27 @@ from tracking_api.deps import (
     verify_api_key,
 )
 from tracking_api.errors import register_exception_handlers
+from tracking_api.middleware import (
+    RequestContextMiddleware,
+    configure_logging,
+)
 from tracking_api.models import (
     CourierTrackingResult,
     Order,
     OrderCreate,
     OrderResponse,
     OrderStatus,
+    ShipmentCreate,
+    ShipmentResponse,
     TrackingResponse,
 )
 from tracking_api.repository import OrderRepository
-
-from tracking_api.models import (
-    CourierTrackingResult,
-    Order,
-    OrderCreate,
-    OrderResponse,
-    OrderStatus,
-    TrackingResponse,
-    ShipmentCreate,
-    ShipmentResponse,
-)
-
 from tracking_api.webhooks import webhook_router
+
+
+# Configure application logging
+
+configure_logging()
 
 
 # Application Lifespan
@@ -85,6 +86,13 @@ app = FastAPI(
 )
 
 
+# Register request ID and logging middleware
+
+app.add_middleware(
+    RequestContextMiddleware
+)
+
+
 # Register centralized exception handlers
 
 register_exception_handlers(app)
@@ -104,6 +112,42 @@ async def check_health() -> dict[str, str]:
     return {
         "status": "ok",
         "version": __version__,
+    }
+
+
+# GET - Check application readiness
+
+@app.get("/ready")
+async def check_readiness(
+    request: Request,
+) -> dict[str, str]:
+    """Check whether the application is ready."""
+
+    repository = getattr(
+        request.app.state,
+        "repository",
+        None,
+    )
+
+    gateway = getattr(
+        request.app.state,
+        "courier_gateway",
+        None,
+    )
+
+    if (
+        repository is None
+        or gateway is None
+        or gateway.client.is_closed
+    ):
+
+        raise HTTPException(
+            status_code=503,
+            detail="Application is not ready",
+        )
+
+    return {
+        "status": "ready"
     }
 
 
@@ -247,8 +291,6 @@ async def blocking_tracking(
 
     repository.get(order_id)
 
-    # Intentionally block the event loop for demonstration
-
     return track_courier_sync(
         courier="swiftkart",
         order_id=order_id,
@@ -269,11 +311,9 @@ async def threaded_tracking(
     repository: OrderRepository = Depends(get_repository),
     settings: Settings = Depends(get_settings),
 ) -> CourierTrackingResult:
-    """Demonstrate synchronous HTTP in a worker thread."""
+    """Demonstrate HTTP requests in a worker thread."""
 
     repository.get(order_id)
-
-    # Move blocking operation to a separate worker thread
 
     return await track_courier_threaded(
         courier="swiftkart",
@@ -299,8 +339,6 @@ async def async_tracking(
 
     repository.get(order_id)
 
-    # Use shared asynchronous HTTP client
-
     try:
 
         return await gateway.track_courier(
@@ -315,7 +353,6 @@ async def async_tracking(
         ) from error
 
 
-
 # POST - Register a shipment for an existing order
 
 @router.post(
@@ -326,9 +363,7 @@ async def async_tracking(
 async def register_shipment(
     order_id: str,
     shipment: ShipmentCreate,
-    repository: OrderRepository = Depends(
-        get_repository
-    ),
+    repository: OrderRepository = Depends(get_repository),
 ) -> ShipmentResponse:
     """Register a courier shipment for an order."""
 
@@ -338,10 +373,10 @@ async def register_shipment(
     )
 
 
-
 # Register all router endpoints with FastAPI
 
 app.include_router(router)
+
 
 # Register all webhook endpoints with FastAPI
 
