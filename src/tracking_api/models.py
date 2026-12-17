@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Literal
 from enum import Enum
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, AwareDatetime
 from datetime import datetime
 
 class Address(BaseModel):
@@ -101,4 +101,67 @@ class TrackingResponse(BaseModel):
     results: list[CourierTrackingResult]
     errors: list[CourierTrackingError]
     partial: bool
+
+
+
+# Shipment registration request
+
+class ShipmentCreate(BaseModel):
+    """Validate shipment registration data."""
+
+    courier: Literal[
+        "swiftkart",
+        "bluepost",
+        "dashline",
+    ]
+
+    awb: str = Field(
+        min_length=3,
+        max_length=50,
+    )
+
+
+# Shipment registration response
+
+class ShipmentResponse(BaseModel):
+    """Represent a registered shipment."""
+
+    order_id: str
+
+    courier: str
+
+    awb: str
+
+    status: OrderStatus
+
+
+# Webhook event request
+
+class WebhookEvent(BaseModel):
+    """Validate incoming courier webhook events."""
+
+    event_id: str = Field(
+        min_length=1,
+        max_length=100,
+    )
+
+    awb: str = Field(
+        min_length=3,
+        max_length=50,
+    )
+
+    status: OrderStatus
+
+    occurred_at: AwareDatetime
+
+
+# Webhook acknowledgement response
+
+class WebhookResponse(BaseModel):
+    """Represent webhook acknowledgement."""
+
+    accepted: bool = True
+
+    duplicate: bool | None = None
+
 

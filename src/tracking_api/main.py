@@ -36,6 +36,19 @@ from tracking_api.models import (
 )
 from tracking_api.repository import OrderRepository
 
+from tracking_api.models import (
+    CourierTrackingResult,
+    Order,
+    OrderCreate,
+    OrderResponse,
+    OrderStatus,
+    TrackingResponse,
+    ShipmentCreate,
+    ShipmentResponse,
+)
+
+from tracking_api.webhooks import webhook_router
+
 
 # Application Lifespan
 
@@ -302,6 +315,34 @@ async def async_tracking(
         ) from error
 
 
+
+# POST - Register a shipment for an existing order
+
+@router.post(
+    "/orders/{order_id}/shipments",
+    response_model=ShipmentResponse,
+    status_code=201,
+)
+async def register_shipment(
+    order_id: str,
+    shipment: ShipmentCreate,
+    repository: OrderRepository = Depends(
+        get_repository
+    ),
+) -> ShipmentResponse:
+    """Register a courier shipment for an order."""
+
+    return repository.register_shipment(
+        order_id,
+        shipment,
+    )
+
+
+
 # Register all router endpoints with FastAPI
 
 app.include_router(router)
+
+# Register all webhook endpoints with FastAPI
+
+app.include_router(webhook_router)
