@@ -1,4 +1,6 @@
 
+# this acts as communication layer between our application and fake api server
+
 """Asynchronous gateway for courier tracking."""
 
 import asyncio
@@ -56,25 +58,28 @@ class CourierGateway:
     ) -> CourierTrackingResult:
         """Retrieve tracking information from one courier."""
 
-        safe_order_id = quote(order_id, safe="")
+        #encode the order ID - quote converts the special characters into url compatable format
+        safe_order_id = quote(order_id, safe="")     
+
 
         url = (
             f"{self.base_url}/"
             f"{courier}/tracking/{safe_order_id}"
         )
 
+        # sync with - it automaticall releases the semaphore permit when the operaiton raises or exception occurs
         async with self.semaphore:
 
-            async with asyncio.timeout(
+            async with asyncio.timeout(    # Applies a deadline to the surrounding asynchronous operation
                 self.timeout_seconds
             ):
 
-                response = await self.client.get(
+                response = await self.client.get(      #Applies timeouts to network operations such as connection, reading, writing
                     url,
                     timeout=self.timeout_seconds,
                 )
 
-                response.raise_for_status()
+                response.raise_for_status()   #checks weather the external response indicates a http error
 
                 data = response.json()
 
@@ -88,11 +93,13 @@ class CourierGateway:
     ) -> TrackingResponse:
         """Retrieve tracking from all couriers concurrently."""
 
+        #create coroutine objects
         tasks = [
             self.track_courier(courier, order_id)
             for courier in COURIERS
         ]
 
+        #executes the couries simultaneously
         responses = await asyncio.gather(
             *tasks,
             return_exceptions=True,
@@ -102,6 +109,7 @@ class CourierGateway:
 
         errors: list[CourierTrackingError] = []
 
+        # zip() combines two collections element by element.
         for courier, response in zip(
             COURIERS,
             responses,

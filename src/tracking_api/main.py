@@ -53,6 +53,7 @@ configure_logging()
 
 # Application Lifespan
 
+# this is used to manage activities that happen when the application starts and when the application ends
 @asynccontextmanager
 async def lifespan(
     app: FastAPI,
@@ -61,6 +62,7 @@ async def lifespan(
 
     settings = get_settings()
 
+    #Creating http client for communicating with external courier service
     async with httpx.AsyncClient(
         timeout=settings.courier_timeout_seconds,
     ) as client:
@@ -72,7 +74,7 @@ async def lifespan(
             max_concurrency=settings.courier_max_concurrency,
         )
 
-        yield
+        yield  #this states that the application now is ready to accept the requests
 
 
 # Create the FastAPI application
@@ -175,6 +177,7 @@ async def create_order(
 
     new_order = repository.create(order)
 
+    #this tell the client where the newly created resource can be retrieved
     response.headers["Location"] = (
         f"/v1/orders/{new_order.order_id}"
     )

@@ -16,6 +16,7 @@ class OrderItem(BaseModel):
     unit_price : Decimal = Field(gt=0, decimal_places=2)
 
 
+#Validate the complete incoming order
 class OrderCreate(BaseModel):
     customer_name : str = Field(min_length=2, max_length=20)
     phone : str = Field(pattern=r"^[6-9][0-9]{9}$")
@@ -58,7 +59,7 @@ class OrderStatus(str, Enum):                   #Possible statuses of an order
     CANCELLED = "CANCELLED"
 
  
-class Order(BaseModel):                    #Internal model used for storing orders
+class Order(BaseModel):                    #Internal model used for sorted orders
 
     order_id: str
     customer_name: str
