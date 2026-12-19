@@ -161,8 +161,7 @@ class OrderRepository:
 
             if (
                 existing.order_id == order_id
-                and existing.courier == request.courier
-            ):
+                and existing.courier == request.courier ):
 
                 return existing
 
